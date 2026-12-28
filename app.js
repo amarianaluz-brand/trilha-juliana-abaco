@@ -184,51 +184,53 @@ async function gravar(ex) {
 function parar(descartar) { if (!grav || !grav.rec) return; if (descartar && !confirm('Descartar esta gravação?')) return; if (!grav || !grav.rec) return; grav.descartar = descartar; if (grav.rec.state !== 'inactive') grav.rec.stop(); }
 
 /* ---------- telas ---------- */
+var NOME = (/\/trilha-([a-z]+)/.exec(location.pathname) || ['', ''])[1];   // vem do endereço do site: trilha-<nome>-<empresa>
+var TITULO = NOME ? 'Trilha ' + NOME.charAt(0).toUpperCase() + NOME.slice(1) : 'Minha trilha';
+document.title = TITULO;
 function telaEntrada(msg) {
-  T = null; tela = null; document.documentElement.style.removeProperty('--cor');
+  T = null; tela = null; document.title = TITULO; document.documentElement.style.removeProperty('--cor');
   app.innerHTML = '<main class="entrada"><form><h1>Minha trilha</h1><p>Abra pelo link que você recebeu ou digite o seu código.</p><label for="cod">Código</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><p class="aviso" role="alert">' + E(msg || '') + '</p><button class="btn">Entrar</button></form></main>';
   $('form').onsubmit = function (e) { e.preventDefault(); var v = $('#cod').value; if (v.trim()) { $('.btn').disabled = true; $('.btn').textContent = 'Entrando...'; entrar(v); } };
 }
-function todos() { return T.semanas.reduce(function (l, s) { return l.concat(s.itens); }, []); }
+function todos() { return T.dias.reduce(function (l, s) { return l.concat(s.itens); }, []); }
 function proximo(depois) { var L = todos(), i = depois ? L.findIndex(function (x) { return x.id === depois; }) + 1 : 0; return L.slice(i).concat(L.slice(0, i)).find(function (x) { return !feito(x.id); }); }
+function duracao(L) { var m = L.reduce(function (t, x) { return t + x.min; }, 0); return Math.floor(m / 60) + 'h' + ('0' + m % 60).slice(-2); }
 function rotulo(s) { return s === 'sim' ? 'Concluído' : 'Em andamento'; }
 function telaInicio() {
   var L = todos(), ok = L.filter(function (x) { return feito(x.id); }).length, px = proximo();
-  document.title = 'Minha trilha';
+  document.title = TITULO;
   app.innerHTML = '<header class="topo"><div class="larg"><p class="ola">Olá, ' + E(T.nome) + '</p><h1>' + E(T.projeto) + '</h1><p class="intro">' + E(T.intro) + '</p>' +
-    '<div class="trilho" aria-hidden="true">' + T.semanas.map(function (s) { return '<span style="--n:' + s.itens.length + '">' + s.itens.map(function (x) { return '<i class="' + situacao(x.id) + '"></i>'; }).join('') + '</span>'; }).join('') + '</div>' +
+    '<div class="trilho" aria-hidden="true">' + T.dias.map(function (s) { return '<span style="--n:' + s.itens.length + '">' + s.itens.map(function (x) { return '<i class="' + situacao(x.id) + '"></i>'; }).join('') + '</span>'; }).join('') + '</div>' +
     '<p class="conta">' + ok + ' de ' + L.length + ' exercícios concluídos</p></div></header><main class="larg">' +
     (px ? '<section class="prox"><div><p class="rot">' + (ok || temResposta(px.id) ? 'Continue por aqui' : 'Comece por aqui') + '</p><h2>' + E(px.titulo) + '</h2><p>Responda com: ' + E(px.responda.toLowerCase()) + '. Leva cerca de ' + px.min + ' minutos.</p></div><a class="btn" href="#/' + px.id + '">Abrir exercício</a></section>'
-        : '<section class="prox"><div><h2>Você concluiu todos os exercícios</h2><p>' + E(T.fim) + '</p></div></section>') +
-    T.semanas.map(function (s, i) {
-      return '<section class="semana"><header><h2>Semana ' + (i + 1) + '. ' + E(s.titulo) + '</h2><span>' + E(s.datas) + '</span></header><p>' + E(s.objetivo) + '</p><ul class="lista">' +
-        s.itens.map(function (x) { var st = situacao(x.id); return linha(x.id, x.n + '. ' + x.titulo, st, st ? rotulo(st) : x.min + ' min'); }).join('') +
-        (s.revisao ? linha('r' + (i + 1), 'Sexta: sua revisão', situacao('r' + (i + 1)), feito('r' + (i + 1)) ? 'Concluído' : s.resumo ? 'Resumo pronto' : 'Na sexta') : '') + '</ul></section>';
-    }).join('') + '</main><footer class="notas"><div class="larg"><div><h2>Como funciona</h2><ul><li>De segunda a quinta, um exercício por dia. Áudio é o jeito mais rápido.</li><li>Na sexta, você lê o resumo da semana e corrige o que não ficou com a sua cara.</li><li>Tudo é salvo sozinho. Você pode parar e voltar quando quiser.</li></ul></div><div><h2>Um cuidado</h2><p>' + E(T.regra) + '</p></div><button class="sair">Sair deste aparelho</button></div></footer>';
+        : '<section class="prox"><div><h2>Você concluiu os ' + T.dias.length + ' dias</h2><p>' + E(T.fim) + '</p></div>' + (T.aviso ? '<a class="btn" target="_blank" rel="noopener" href="' + E(T.aviso.url) + '">' + E(T.aviso.texto) + '</a>' : '') + '</section>') +
+    T.dias.map(function (s, i) {
+      return '<section class="semana"><header><h2>Dia ' + (i + 1) + '. ' + E(s.titulo) + '</h2><span>' + duracao(s.itens) + '</span></header><p>' + E(s.objetivo) + '</p><ul class="lista">' +
+        s.itens.map(function (x) { var st = situacao(x.id); return linha(x.id, x.n + '. ' + x.titulo, st, st ? rotulo(st) : x.min + ' min'); }).join('') + '</ul></section>';
+    }).join('') + '</main><footer class="notas"><div class="larg"><div><h2>Como funciona</h2><ul><li>São ' + T.dias.length + ' dias. Reserve cerca de 2 horas por dia, de uma vez ou em blocos.</li><li>Áudio é o jeito mais rápido de responder.</li><li>Tudo é salvo sozinho. Você pode parar e voltar quando quiser.</li></ul></div><div><h2>Um cuidado</h2><p>' + E(T.regra) + '</p></div><button class="sair">Sair deste aparelho</button></div></footer>';
   $('.sair').onclick = sair;
 }
 function linha(id, t, st, lado) { return '<li><a href="#/' + id + '"><span class="marca ' + st + '">' + ic(CERTO) + '</span><span>' + E(t) + '</span><em class="' + (st === 'sim' ? 'sim' : '') + '">' + E(lado) + '</em></a></li>'; }
 function telaExercicio(id) {
-  var rev = /^r(\d)$/.exec(id), x, s;
-  T.semanas.forEach(function (w, i) { if (rev && +rev[1] === i + 1 && w.revisao) { s = i; x = { id: id, titulo: 'Sua revisão da semana ' + (i + 1), pergunta: w.resumo || 'O resumo desta semana ainda não chegou. Ele aparece aqui na sexta-feira, com as suas respostas organizadas.' }; } w.itens.forEach(function (y) { if (y.id === id) { x = y; s = i; } }); });
+  var x, s;
+  T.dias.forEach(function (w, i) { w.itens.forEach(function (y) { if (y.id === id) { x = y; s = i; } }); });
   if (!x) { location.hash = '#/'; return; }
   tela = { id: id };
-  document.title = x.titulo;
-  var fechado = rev && !T.semanas[s].resumo;
-  app.innerHTML = '<main class="larg ex"><a class="volta" href="#/">' + ic(SETA) + 'Todos os exercícios</a><p class="onde">Semana ' + (s + 1) + (rev ? '' : ' · Exercício ' + x.n + ' de ' + T.total + ' · ' + x.min + ' min') + '</p><h1 tabindex="-1">' + E(x.titulo) + '</h1><p class="perg">' + E(x.pergunta) + '</p>' +
+  document.title = x.titulo + ' · ' + TITULO;
+  app.innerHTML = '<main class="larg ex"><a class="volta" href="#/">' + ic(SETA) + 'Todos os exercícios</a><p class="onde">Dia ' + (s + 1) + ' · Exercício ' + x.n + ' de ' + T.total + ' · ' + x.min + ' min</p><h1 tabindex="-1">' + E(x.titulo) + '</h1><p class="perg">' + E(x.pergunta) + '</p>' +
+    (x.pontos && x.pontos.length ? '<section class="ficha"><h2>Passe por estes pontos</h2><ul>' + x.pontos.map(function (f) { return '<li>' + E(f) + '</li>'; }).join('') + '</ul></section>' : '') +
     (x.vira ? '<p class="vira">Sua resposta vira: ' + E(x.vira.toLowerCase()) + '.</p>' : '') +
     (x.ficha ? '<section class="ficha"><h2>Ficha de aula: passe por estes pontos</h2><ol>' + T.ficha.map(function (f) { return '<li>' + E(f) + '</li>'; }).join('') + '</ol></section>' : '') +
-    (fechado ? '</main>' : '<div id="feito"></div><section class="resp"><h2>' + (rev ? 'O que está certo, o que mudou e o que faltou?' : 'Sua resposta') + '</h2><p class="cuidado">' + (rev ? 'Responda por áudio, texto ou arquivo.' : 'Melhor formato: ' + E(x.responda.toLowerCase()) + '. ' + E(T.regra)) + '</p><div id="meios"></div><ul class="env"></ul><label class="txt" for="txt">Se preferir, escreva</label><textarea id="txt" maxlength="20000" placeholder="Escreva como você fala"></textarea></section></main>' +
-    '<div class="pe"><div class="larg"><p role="status"></p><button class="btn linha" id="salvar">Salvar</button><button class="btn" id="concluir">Concluir</button></div></div>');
+    '<div id="feito"></div><section class="resp"><h2>' + 'Sua resposta' + '</h2><p class="cuidado">' + 'Melhor formato: ' + E(x.responda.toLowerCase()) + '. ' + E(T.regra) + '</p><div id="meios"></div><ul class="env"></ul><label class="txt" for="txt">Se preferir, escreva</label><textarea id="txt" maxlength="20000" placeholder="Escreva como você fala"></textarea></section></main>' +
+    '<div class="pe"><div class="larg"><p role="status"></p><button class="btn linha" id="salvar">Salvar</button><button class="btn" id="concluir">Concluir</button></div></div>';
   scrollTo(0, 0);
-  if (fechado) { tela = null; return; }
   var t = $('#txt'); t.value = textoDe(id);
   t.oninput = function () { var a = itens['texto:' + id], p = pend['texto:' + id]; pendurar('texto:' + id, { texto: t.value, base: p ? p.base : a ? a.rev : 0 }); agendar(1500); };
   t.onblur = function () { if (pend['texto:' + id]) salvar(); };
   $('#salvar').onclick = async function () { semRede = false; processarJa(); if (!Object.keys(pend).length && !fila.length) avisar(temResposta(id) ? 'Tudo salvo' : 'Ainda não há resposta para salvar', temResposta(id) ? 'sim' : ''); else await salvar(); };
   $('#concluir').onclick = function () {
     if (grav) return avisar('Termine a gravação antes de concluir', 'nao');
-    var vai = !feito(id); if (vai && !temResposta(id)) return avisar(rev ? 'Escreva ou grave se está tudo certo' : 'Responda antes de concluir', 'nao');
+    var vai = !feito(id); if (vai && !temResposta(id)) return avisar('Responda antes de concluir', 'nao');
     pendurar('feito:' + id, { valor: vai }); salvar(); pintarFeito(); if (vai) $('#feito').scrollIntoView({ block: 'center' });
   };
   $('.env').onclick = function (e) { var b = e.target.closest('button'); if (b) tirar(b.dataset.uid); };
@@ -299,7 +301,7 @@ async function entrar(c) {
   codigo = limpa(c); var r;
   for (var i = 0; i < 3 && !r; i++) { try { r = await api({ acao: 'entrar' }); } catch (e) { await espera(1200); } }
   if (r && r.erro) { guarda('trilha:codigo', null); return telaEntrada(r.erro === 'codigo' ? 'Código não encontrado. Confira e tente de novo.' : 'A trilha não abriu. Tente de novo em alguns minutos.'); }
-  guarda('trilha:codigo', codigo); var kc = 'trilha:' + codigo + ':copia';
+  guarda('trilha:codigo', codigo); var kc = 'trilha:' + codigo + ':copia-dias';
   if (r) guarda(kc, r);
   else {
     r = guarda(kc); semRede = true;   // sem internet: abre a última cópia deste aparelho
@@ -315,7 +317,7 @@ async function sair() {
   if (!confirm('Sair deste aparelho? Para voltar, você vai precisar do seu link ou código.')) return;
   await salvar();
   if (Object.keys(pend).length || fila.length) return alert('Ainda há respostas sendo enviadas. Espere terminar para sair.');
-  guarda('trilha:' + codigo + ':copia', null); guarda(kPend(), null); guarda('trilha:codigo', null); location.href = location.pathname;
+  guarda('trilha:' + codigo + ':copia-dias', null); guarda(kPend(), null); guarda('trilha:codigo', null); location.href = location.pathname;
 }
 function processarJa() { if (acorda) acorda(); processar(); }
 addEventListener('hashchange', rota);
