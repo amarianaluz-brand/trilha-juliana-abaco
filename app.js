@@ -252,10 +252,11 @@ function concluir(id) {
 
 /* ---------- formatos novos (modelos.js) ---------- */
 function botaoMic(k, rot, txt) { var on = grav && grav.k === k && grav.ex === tela.id, n = naVaga(tela.id, k).filter(function (a) { return a.tipo === 'audio'; }).length; return '<button class="mic' + (on ? ' on' : n ? ' ok' : '') + '" data-mic="' + k + '" data-rot="' + E(rot) + '"' + (grav && !on ? ' disabled' : '') + '>' + ic(on ? PARA : MIC) + (on ? 'Gravando' : n ? (n > 1 ? n + ' áudios' : 'Áudio gravado') + '. Gravar mais' : E(txt || 'Contar em áudio')) + '</button>'; }
+function botaoArq(k, rot, txt) { var n = naVaga(tela.id, k).filter(function (a) { return a.tipo !== 'audio'; }).length; return '<button class="mic' + (n ? ' ok' : '') + '" data-arq="' + k + '" data-rot="' + E(rot) + '">' + ic(CLIPE) + (n ? (n > 1 ? n + ' arquivos' : '1 arquivo') + '. Enviar mais' : E(txt)) + '</button>'; }
 var F = window.MODELOS({ E: E,
   tem: function (k) { return naVaga(tela ? tela.lendo || tela.id : '', k).length > 0; },
   mic: botaoMic,
-  arq: function (k, rot, txt) { var n = naVaga(tela.id, k).filter(function (a) { return a.tipo !== 'audio'; }).length; return '<button class="mic' + (n ? ' ok' : '') + '" data-arq="' + k + '" data-rot="' + E(rot) + '">' + ic(CLIPE) + (n ? (n > 1 ? n + ' arquivos' : '1 arquivo') + '. Enviar mais' : E(txt)) + '</button>'; },
+  arq: botaoArq,
   redondo: function (k, rot) { var on = grav && grav.k === k && grav.ex === tela.id, n = naVaga(tela.id, k).length; return '<div class="centro"><button class="redondo' + (on ? ' on' : '') + '" data-mic="' + k + '" data-rot="' + E(rot) + '" aria-label="' + (on ? 'Terminar gravação' : 'Gravar resposta') + '">' + ic(on ? PARA : MIC) + '</button><p class="leg">' + (on ? 'Gravando' : n ? 'Resposta guardada. Toque para gravar mais' : 'Toque para responder') + '</p></div>'; }
 });
 function exercicio(id) { var r = null; T.dias.forEach(function (d) { d.itens.forEach(function (y) { if (y.id === id) r = y; }); }); return r; }
@@ -284,7 +285,7 @@ function telaModelo(x, s) {
   function cada(q, f) { [caixa, ide].forEach(function (b) { Array.prototype.forEach.call(b.querySelectorAll(q), f); }); }
   function r(foco) {
     caixa.innerHTML = m.ver(c, e, v);
-    ide.innerHTML = '<label class="cp" for="c-ideias">Tem uma ideia nova ou quer mudar algo aqui?</label><textarea rows="1" class="auto" id="c-ideias" data-c="ideias" maxlength="1500" placeholder="Espaço livre, se quiser">' + E(e.ideias) + '</textarea><div class="lado">' + botaoMic('ideias', 'Ideias novas') + '</div>';
+    ide.innerHTML = '<label class="cp" for="c-ideias">Tem uma ideia nova ou quer mudar algo aqui?</label><textarea rows="1" class="auto" id="c-ideias" data-c="ideias" maxlength="1500" placeholder="Espaço livre, se quiser">' + E(e.ideias) + '</textarea><div class="lado">' + botaoMic('ideias', 'Ideias novas') + '</div><div class="anexos"><h2>Fotos e arquivos</h2><p class="dica">Escreveu à mão? Mande a foto. Também pode enviar imagem, vídeo, áudio ou documento, quantos quiser.</p>' + botaoArq('anexo', 'Anexo', 'Enviar foto ou arquivo') + '</div>';
     if (m.liga) m.liga(caixa, c, e, v, r, mudou);
     if (m.pinta) m.pinta(caixa, c, e, v);
     cada('[data-c]', function (b) { b.addEventListener('input', function () { e[b.dataset.c] = b.value; mudou(); if (m.pinta) m.pinta(caixa, c, e, v); }); b.addEventListener('blur', function () { if (pend['texto:' + x.id]) salvar(); }); });
@@ -304,7 +305,7 @@ function telaModelo(x, s) {
 }
 function fecho() {
   var x = tela.x, L = resumoDe(x), a = tela.lendo; tela.lendo = x.id; var N = F[x.m.tipo].falta(x.m, tela.e); tela.lendo = a;
-  return '<div class="fecho"><h2>O que você definiu</h2>' + (L.length ? linhasHtml(L) : '<p>Está tudo nos seus áudios.</p>') + (N.length ? '<h2>Se quiser completar</h2><ul>' + N.map(function (n) { return '<li>' + E(n) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  return '<div class="fecho"><h2>O que você definiu</h2>' + (L.length ? linhasHtml(L) : '<p>Está tudo nos seus áudios e arquivos.</p>') + (N.length ? '<h2>Se quiser completar</h2><ul>' + N.map(function (n) { return '<li>' + E(n) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
 }
 function pintarFeito() {
   if (!tela || !$('#feito')) return; var f = feito(tela.id), px = proximo(tela.id);

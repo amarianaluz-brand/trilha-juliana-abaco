@@ -214,6 +214,7 @@ textarea.auto.forte{font-weight:700}
 .abas.curtas{flex-wrap:wrap;gap:4px}.abas.curtas button{flex:1 0 48px;border-radius:6px;min-height:48px}.abas.curtas+.cartao{border-radius:6px;margin-top:8px}
 .centro{display:grid;justify-items:center;gap:10px}
 .ideias{margin-top:34px;border-top:1px solid var(--linha);padding-top:10px}
+.anexos{margin-top:28px;border-top:1px solid var(--linha);padding-top:20px}.anexos h2{font-size:1.2rem;margin-bottom:6px}.anexos .dica{margin-bottom:4px}
 details.antes{border-color:var(--cor);background:var(--fundo)}
 details.exemplo h3{font-size:1.02rem;margin:8px 0 4px}details.exemplo ul{padding-left:20px}
 .fecho h2:not(:first-child){margin-top:16px}.fecho li,details.exemplo li{overflow-wrap:anywhere}

@@ -33,7 +33,6 @@ M.cartoes = {
 };
 
 /* 2. Frase para montar */
-var NUMERO = /R\$|\d[\d.,]*\s*(mil|milh|reais|%|por cento|vezes)|\bdobr\w*|\btriplic\w*|\bgarant\w*|\bcom certeza\b/i;
 M.frase = {
   frase: function (c, e, j) {
     var o = c.partes, g = function (k) { return String(e['f' + j + '-' + k] || '').trim().replace(/[.\s]+$/, ''); };
@@ -43,7 +42,7 @@ M.frase = {
   ver: function (c, e, v) {
     var j = v.i, F = c.frases, h = '';
     if (F.length > 1) h += '<div class="abas" role="tablist">' + F.map(function (n, i) { return '<button role="tab" data-ir="' + i + '" aria-selected="' + (i === j) + '">' + E(n) + '</button>'; }).join('') + '</div>';
-    h += '<p class="frase" id="fr"></p><div id="av" role="status"></div>';
+    h += '<p class="frase" id="fr"></p>';
     c.partes.forEach(function (p) {
       var k = 'f' + j + '-' + p.k, op = (p.op[j] || p.op[0] || []);
       h += '<section class="parte"><h2>' + E(p.t) + '</h2>' + (p.dica ? '<p class="dica">' + E(p.dica) + '</p>' : '') + '<div class="chips">' + op.map(function (o) { return chip(k, o, e[k] === o); }).join('') + '</div>' + campo(e, k, 'Ou escreva do seu jeito', '') + '</section>';
@@ -53,8 +52,6 @@ M.frase = {
   pinta: function (F, c, e, v) {
     var f = this.frase(c, e, v.i), s = function (x, y) { return '<span class="' + (x ? 'sim' : '') + '">' + E(x || y) + '</span>'; };
     F.querySelector('#fr').innerHTML = 'Ao final, ' + s(f.quem, 'quem') + ' consegue ' + s(f.faz, 'fazer o quê') + (f.mesmo ? ', mesmo ' + s(f.mesmo) : '') + (f.ajuda ? '. Isso ajuda a ' + s(f.ajuda) : '') + '.';
-    var m = NUMERO.exec([f.quem, f.faz, f.mesmo, f.ajuda].join(' . '));
-    F.querySelector('#av').innerHTML = m ? '<p class="aviso2">"' + E(m[0]) + '" soa como valor ou resultado garantido. Pode dizer que ajuda a faturar mais, sem número e sem garantia.</p>' : '';
   },
   resumo: function (c, e) { var t = this; return c.frases.map(function (n, j) { return [n + voz('f' + j), t.linha(c, e, j) + ((e['t' + j] || []).length ? ' [' + e['t' + j].join(' ') + ']' : '')]; }).filter(function (l) { return l[1] || / \(em áudio\)$/.test(l[0]); }); },
   falta: function (c, e) { var t = this, L = []; c.frases.forEach(function (n, j) { var f = t.frase(c, e, j); if (!f.quem || !f.faz) L.push(n); }); return L; }
