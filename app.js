@@ -16,7 +16,8 @@ function relogio(s) { s = Math.round(s); var m = Math.floor(s / 60); return m + 
 function tamanho(b) { return b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
 function hora() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + 'h' + ('0' + d.getMinutes()).slice(-2); }
 function novoUid() { var a = crypto.getRandomValues(new Uint8Array(12)); return Array.from(a, function (n) { return ('0' + n.toString(16)).slice(-2); }).join(''); }
-function guarda(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return null; } }
+var CASA = location.pathname.replace(/index\.html$/, '');   // cada site guarda o seu, mesmo no mesmo domínio
+function guarda(k, v) { k = CASA + k; try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return null; } }
 function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 async function api(p, limite) {
   var corta = new AbortController(), t = setTimeout(function () { corta.abort(); }, limite || 45000);
@@ -31,7 +32,7 @@ async function api(p, limite) {
 /* ---------- banco do aparelho: gravações e arquivos ficam aqui até o envio terminar ---------- */
 var banco = new Promise(function (ok) {
   try {
-    var r = indexedDB.open('trilha', 1);
+    var r = indexedDB.open('trilha' + CASA, 1);
     r.onupgradeneeded = function () { r.result.createObjectStore('envios', { keyPath: 'uid' }); r.result.createObjectStore('pedacos', { keyPath: ['uid', 'n'] }); };
     r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ok(null); };
   } catch (e) { ok(null); }
