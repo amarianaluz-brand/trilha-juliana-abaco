@@ -201,21 +201,29 @@ function telaEntrada(msg) {
   $('form').onsubmit = function (e) { e.preventDefault(); var v = $('#cod').value; if (v.trim()) { $('.btn').disabled = true; $('.btn').textContent = 'Entrando...'; entrar(v); } };
 }
 function semExtra() { return T.dias.filter(function (s) { return !s.extra; }); }
-function todos() { return semExtra().reduce(function (l, s) { return l.concat(s.itens); }, []); }
+function todos() { return semExtra().reduce(function (l, s) { return l.concat(exs(s)); }, []); }
+function exs(s) { return s.itens.filter(function (x) { return !x.duvida; }); }   // as dúvidas do dia não contam como exercício
+function duvidas() { return T.dias.reduce(function (l, s) { return l.concat(s.itens.filter(function (x) { return x.duvida; })); }, []); }
 function proximo(depois) { var L = todos(), i = depois ? L.findIndex(function (x) { return x.id === depois; }) + 1 : 0; return L.slice(i).concat(L.slice(0, i)).find(function (x) { return !feito(x.id); }); }
+/* Blocos de dúvidas (s.depois = número do dia logo acima): ficam fora da contagem e vêm primeiro enquanto não forem respondidos. */
+function duvida() { return T.dias.filter(function (s) { return s.depois; }).reduce(function (l, s) { return l.concat(s.itens); }, []).find(function (x) { return !feito(x.id); }); }
+function naTela() { return T.dias.map(function (s, i) { return { s: s, i: i, p: s.depois ? s.depois - 0.5 : i }; }).sort(function (a, b) { return a.p - b.p || a.i - b.i; }); }
 function duracao(L) { var m = L.reduce(function (t, x) { return t + x.min; }, 0); return Math.floor(m / 60) + 'h' + ('0' + m % 60).slice(-2); }
 function rotulo(s) { return s === 'sim' ? 'Concluído' : 'Em andamento'; }
 function telaInicio() {
-  var L = todos(), ok = L.filter(function (x) { return feito(x.id); }).length, px = proximo();
+  var L = todos(), ok = L.filter(function (x) { return feito(x.id); }).length, px = duvida() || proximo();
   document.title = TITULO;
   app.innerHTML = '<header class="topo"><div class="larg"><p class="ola">Olá, ' + E(T.nome) + '</p><h1>' + E(T.projeto) + '</h1><p class="intro">' + E(T.intro) + '</p>' +
-    '<div class="trilho" aria-hidden="true">' + semExtra().map(function (s) { return '<span style="--n:' + s.itens.length + '">' + s.itens.map(function (x) { return '<i class="' + situacao(x.id) + '"></i>'; }).join('') + '</span>'; }).join('') + '</div>' +
+    '<div class="trilho" aria-hidden="true">' + semExtra().map(function (s) { return '<span style="--n:' + exs(s).length + '">' + exs(s).map(function (x) { return '<i class="' + situacao(x.id) + '"></i>'; }).join('') + '</span>'; }).join('') + '</div>' +
     '<p class="conta">' + ok + ' de ' + L.length + ' exercícios concluídos</p></div></header><main class="larg">' +
+    duvidas().filter(function (x) { return !feito(x.id); }).map(function (x) { return '<section class="aviso-duv"><div><h2>' + E(x.titulo) + '</h2><p>' + E(x.resumo) + '</p></div><a class="btn" href="#/' + x.id + '">' + (temResposta(x.id) ? 'Continuar' : 'Ver dúvidas') + '</a></section>'; }).join('') +
     (px ? '<section class="prox"><div><p class="rot">' + (ok || temResposta(px.id) ? 'Continue por aqui' : 'Comece por aqui') + '</p><h2>' + E(px.titulo) + '</h2><p>Leva cerca de ' + px.min + ' minutos.</p></div><a class="btn" href="#/' + px.id + '">Abrir exercício</a></section>'
         : '<section class="prox"><div><h2>Você concluiu os ' + semExtra().length + ' dias</h2><p>' + E(T.fim) + '</p></div>' + (T.aviso ? '<a class="btn" target="_blank" rel="noopener" href="' + E(T.aviso.url) + '">' + E(T.aviso.texto) + '</a>' : '') + '</section>') +
-    T.dias.map(function (s, i) {
-      return '<section class="semana"><header><h2>' + (s.extra ? '' : 'Dia ' + (i + 1) + '. ') + E(s.titulo) + '</h2><span>' + duracao(s.itens) + '</span></header><p>' + E(s.objetivo) + '</p><ul class="lista">' +
-        s.itens.map(function (x) { var st = situacao(x.id); return linha(x.id, (s.extra ? '' : x.n + '. ') + x.titulo, st, st ? rotulo(st) : x.min + ' min'); }).join('') + '</ul></section>';
+    naTela().map(function (o) {
+      var s = o.s, i = o.i;
+      return '<section class="semana' + (s.depois ? ' duvidas' : '') + '"><header><h2>' + (s.extra ? '' : 'Dia ' + (i + 1) + '. ') + E(s.titulo) + '</h2><span>' + duracao(exs(s)) + '</span></header><p>' + E(s.objetivo) + '</p><ul class="lista">' +
+        exs(s).map(function (x) { var st = situacao(x.id); return linha(x.id, (s.extra ? '' : x.n + '. ') + x.titulo, st, st ? rotulo(st) : x.min + ' min'); }).join('') +
+        s.itens.filter(function (x) { return x.duvida; }).map(function (x) { var st = situacao(x.id); return linha(x.id, x.titulo, st, st ? rotulo(st) : 'Para responder').replace('<li>', '<li class="duv">'); }).join('') + '</ul>' + (s.espera ? '<p class="espera-duv">' + E(s.espera) + '</p>' : '') + '</section>';
     }).join('') + '</main><footer class="notas"><div class="larg"><div><h2>Como funciona</h2><ul><li>São ' + semExtra().length + ' dias. Reserve cerca de 2 horas por dia, de uma vez ou em blocos.</li><li>Áudio é o jeito mais rápido de responder.</li><li>Pode deixar uma pergunta em branco e voltar depois.</li><li>Tudo é salvo sozinho. Você pode parar e voltar quando quiser.</li></ul></div><div><h2>Um cuidado</h2><p>' + E(T.regra) + '</p></div><button class="sair">Sair deste aparelho</button></div></footer>';
   $('.sair').onclick = sair;
 }
@@ -268,7 +276,7 @@ function telaModelo(x, s) {
   if (c.de && !Object.keys(e).length) { var d = dadosDe(c.de); Object.keys(d).forEach(function (k) { if (/^f0-/.test(k)) e[k] = d[k]; }); }
   tela = { id: x.id, x: x, e: e };
   var antes = (x.lembra || []).map(exercicio).filter(function (y) { return y && y.m; }).map(function (y) { var L = resumoDe(y).filter(function (l) { return l[1]; }); return L.length ? '<h3>' + E(y.titulo) + '</h3>' + linhasHtml(L) : ''; }).join('');
-  app.innerHTML = '<main class="larg ex mod"><a class="volta" href="#/">' + ic(SETA) + 'Todos os exercícios</a><p class="onde">' + (extra ? E(T.dias[s].titulo) : 'Dia ' + (s + 1) + ' · Exercício ' + x.n + ' de ' + T.total) + ' · cerca de ' + x.min + ' min</p><h1 tabindex="-1">' + E(x.titulo) + '</h1><p class="perg">' + E(x.pergunta) + '</p>' +
+  app.innerHTML = '<main class="larg ex mod"><a class="volta" href="#/">' + ic(SETA) + 'Todos os exercícios</a><p class="onde">' + (x.duvida ? 'Depois do Dia ' + (s + 1) : extra ? E(T.dias[s].titulo) : 'Dia ' + (s + 1) + ' · Exercício ' + x.n + ' de ' + T.total) + ' · cerca de ' + x.min + ' min</p><h1 tabindex="-1">' + E(x.titulo) + '</h1><p class="perg">' + E(x.pergunta) + '</p>' +
     (x.ctx ? '<section class="ficha"><h2>' + E(x.ctx.t) + '</h2><ul>' + x.ctx.l.map(function (l) { return '<li>' + E(l) + '</li>'; }).join('') + '</ul></section>' : '') +
     (antes ? '<details class="exemplo antes"><summary>Rever o que você já respondeu</summary><div>' + antes + '</div></details>' : '') +
     (x.ex ? '<details class="exemplo"><summary>Ver um exemplo</summary><div><p>' + E(x.ex) + '</p><small>' + E(T.ficticia) + '</small></div></details>' : '') +

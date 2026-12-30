@@ -42,6 +42,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .semana{padding:32px 0 6px}
 .semana header{display:flex;justify-content:space-between;align-items:baseline;gap:4px 20px;flex-wrap:wrap}
 .semana h2{font-size:1.3rem}
+.semana.duvidas{background:var(--fundo);border-radius:6px;padding:24px 24px 10px;margin-top:28px}
 .semana header span{color:var(--suave)}
 .semana>p{color:var(--suave);margin:4px 0 10px}
 .lista{list-style:none;padding:0}
@@ -223,7 +224,16 @@ details.exemplo h3{font-size:1.02rem;margin:8px 0 4px}details.exemplo ul{padding
 .flut .grav .nivel,.flut .grav .acoes{grid-column:1/-1}
 .flut .grav .acoes .btn{flex:1;padding:8px 10px}
 .flut .grav .tempo{font-size:1.9rem}
+/* dúvidas e comentários depois de cada dia */
+.aviso-duv{display:grid;grid-template-columns:1fr auto;gap:8px 28px;align-items:center;background:#fdf6e6;border-radius:6px;padding:22px 24px;margin-top:28px}
+.aviso-duv h2{font-size:1.25rem;margin-bottom:4px}
+.lista .duv a{background:#fdf6e6}.lista .duv em:not(.sim){color:#6b5a2c;font-weight:700}
+.semana>.espera-duv{border-top:1px solid var(--linha);padding:14px 0 0;margin:0}
+.nota{border-top:1px solid var(--linha);margin-top:36px;padding-top:26px}.nota:first-child{border:0;margin-top:0;padding-top:0}
+.nota span{display:inline-block;background:#fdf6e6;color:#6b5a2c;font-weight:700;font-size:.95rem;border-radius:4px;padding:3px 10px;margin-bottom:8px}
+.nota p{max-width:36em}
 @media(max-width:600px){
+ .aviso-duv{grid-template-columns:1fr}.aviso-duv .btn{margin-top:10px}
  body{font-size:16.5px}
  .topo{padding:26px 0 30px}
  .trilho{gap:7px}.trilho span{gap:2px}

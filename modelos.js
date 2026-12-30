@@ -171,6 +171,7 @@ M.decidir = {
   ver: function (c, e) {
     return c.pecas.map(function (p) {
       var k = p.k;
+      if (p.t === 'nota') return '<div class="nota"><span>' + E(p.selo) + '</span><h2>' + E(p.r) + '</h2><p>' + E(p.d) + '</p></div>';
       if (p.t === 'faixa') return '<div class="conta-r"><label for="f-' + k + '">' + E(p.r) + '</label><output data-out="' + k + '"></output><input type="range" id="f-' + k + '" data-n="' + k + '" min="' + p.min + '" max="' + p.max + '" step="' + (p.passo || 1) + '" value="' + (e[k] || p.ini) + '"></div>';
       if (p.t === 'conta') return '<div class="total" id="tot" role="status"></div>';
       if (p.t === 'num') return '<label class="cp" for="c-' + k + '">' + E(p.r) + '</label><input type="text" inputmode="decimal" id="c-' + k + '" data-c="' + k + '" maxlength="30" placeholder="' + E(p.d || '') + '" value="' + E(e[k]) + '">';
@@ -184,8 +185,8 @@ M.decidir = {
     var t = F.querySelector('#tot'); if (t) { var x = CONTA[c.conta](function (k) { return P[k].t === 'faixa' ? +(e[k] || P[k].ini) : num(e[k]); }, c); t.innerHTML = '<b>' + E(x[0]) + '</b>' + E(x[1]); }
   },
   liga: function (F, c, e, v, r, mudou) { var t = this; q(F, '[data-n]', function (b) { b.oninput = function () { e[b.dataset.n] = +b.value; mudou(); t.pinta(F, c, e); }; }); },
-  resumo: function (c, e) { return c.pecas.filter(function (p) { return p.t !== 'conta'; }).map(function (p) { var x = e[p.k]; if (Array.isArray(x)) x = x.join('; '); if (p.t === 'faixa' && !cheio(x)) x = Object.keys(e).length ? p.ini + ' (não mexeu)' : ''; return [p.r + voz(p.k), cheio(x) ? '' + x : '', tem(p.k)]; }).filter(function (l) { return l[1] || l[2]; }); },
-  falta: function (c, e) { return c.pecas.filter(function (p) { return p.t !== 'conta' && p.t !== 'faixa' && !p.livre && !tem(p.k) && (Array.isArray(e[p.k]) ? !e[p.k].length : !cheio(e[p.k])); }).map(function (p) { return p.r; }); }
+  resumo: function (c, e) { return c.pecas.filter(function (p) { return p.t !== 'conta' && p.t !== 'nota'; }).map(function (p) { var x = e[p.k]; if (Array.isArray(x)) x = x.join('; '); if (p.t === 'faixa' && !cheio(x)) x = Object.keys(e).length ? p.ini + ' (não mexeu)' : ''; return [p.r + voz(p.k), cheio(x) ? '' + x : '', tem(p.k)]; }).filter(function (l) { return l[1] || l[2]; }); },
+  falta: function (c, e) { return c.pecas.filter(function (p) { return p.t !== 'conta' && p.t !== 'nota' && p.t !== 'faixa' && !p.livre && !tem(p.k) && (Array.isArray(e[p.k]) ? !e[p.k].length : !cheio(e[p.k])); }).map(function (p) { return p.r; }); }
 };
 
 /* 9. Separar e enviar */
