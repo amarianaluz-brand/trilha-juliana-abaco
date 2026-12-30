@@ -231,6 +231,7 @@ details.exemplo h3{font-size:1.02rem;margin:8px 0 4px}details.exemplo ul{padding
 .nota{border-top:1px solid var(--linha);margin-top:36px;padding-top:26px}.nota:first-child{border:0;margin-top:0;padding-top:0}
 .nota span{display:inline-block;background:#fdf6e6;color:#6b5a2c;font-weight:700;font-size:.95rem;border-radius:4px;padding:3px 10px;margin-bottom:8px}
 .nota p{max-width:36em}
+.nota .ja{border-left:4px solid var(--cor);padding:2px 0 2px 16px;margin-top:14px}.nota .ja p{margin:6px 0 0}
 @media(max-width:600px){
  .aviso-duv{grid-template-columns:1fr}.aviso-duv .btn{margin-top:10px}
  body{font-size:16.5px}

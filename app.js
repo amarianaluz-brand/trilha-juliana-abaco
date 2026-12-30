@@ -213,13 +213,13 @@ function telaInicio() {
   app.innerHTML = '<header class="topo"><div class="larg"><p class="ola">Olá, ' + E(T.nome) + '</p><h1>' + E(T.projeto) + '</h1><p class="intro">' + E(T.intro) + '</p>' +
     '<div class="trilho" aria-hidden="true">' + semExtra().map(function (s) { return '<span style="--n:' + exs(s).length + '">' + exs(s).map(function (x) { return '<i class="' + situacao(x.id) + '"></i>'; }).join('') + '</span>'; }).join('') + '</div>' +
     '<p class="conta">' + ok + ' de ' + L.length + ' exercícios concluídos</p></div></header><main class="larg">' +
-    duvidas().filter(function (x) { return !feito(x.id); }).map(function (x) { return '<section class="aviso-duv"><div><h2>' + E(x.titulo) + '</h2><p>' + E(x.resumo) + '</p></div><a class="btn" href="#/' + x.id + '">' + (temResposta(x.id) ? 'Continuar' : 'Ver dúvidas') + '</a></section>'; }).join('') +
+    duvidas().filter(function (x) { return !feito(x.id); }).map(function (x) { return '<section class="aviso-duv"><div><h2>' + E(x.titulo) + '</h2><p>' + E(x.resumo) + '</p></div><a class="btn" href="#/' + x.id + '">' + (x.conferir ? 'Conferir respostas' : temResposta(x.id) ? 'Continuar' : 'Ver dúvidas') + '</a></section>'; }).join('') +
     (px ? '<section class="prox"><div><p class="rot">' + (ok || temResposta(px.id) ? 'Continue por aqui' : 'Comece por aqui') + '</p><h2>' + E(px.titulo) + '</h2><p>Leva cerca de ' + px.min + ' minutos.</p></div><a class="btn" href="#/' + px.id + '">Abrir exercício</a></section>'
         : '<section class="prox"><div><h2>Você concluiu os ' + semExtra().length + ' dias</h2><p>' + E(T.fim) + '</p></div>' + (T.aviso ? '<a class="btn" target="_blank" rel="noopener" href="' + E(T.aviso.url) + '">' + E(T.aviso.texto) + '</a>' : '') + '</section>') +
     T.dias.map(function (s, i) {
       return '<section class="semana"><header><h2>' + (s.extra ? '' : 'Dia ' + (i + 1) + '. ') + E(s.titulo) + '</h2><span>' + duracao(exs(s)) + '</span></header><p>' + E(s.objetivo) + '</p><ul class="lista">' +
         exs(s).map(function (x) { var st = situacao(x.id); return linha(x.id, (s.extra ? '' : x.n + '. ') + x.titulo, st, st ? rotulo(st) : x.min + ' min'); }).join('') +
-        s.itens.filter(function (x) { return x.duvida; }).map(function (x) { var st = situacao(x.id); return linha(x.id, x.titulo, st, st ? rotulo(st) : 'Para responder').replace('<li>', '<li class="duv">'); }).join('') + '</ul>' + (s.espera ? '<p class="espera-duv">' + E(s.espera) + '</p>' : '') + '</section>';
+        s.itens.filter(function (x) { return x.duvida; }).map(function (x) { var st = situacao(x.id); return linha(x.id, x.titulo, st, st === 'sim' && x.conferir ? 'Conferido' : st ? rotulo(st) : x.conferir ? 'Já respondidas' : 'Para responder').replace('<li>', '<li class="duv">'); }).join('') + '</ul>' + (s.espera ? '<p class="espera-duv">' + E(s.espera) + '</p>' : '') + '</section>';
     }).join('') + '</main><footer class="notas"><div class="larg"><div><h2>Como funciona</h2><ul><li>São ' + semExtra().length + ' dias. Reserve cerca de 2 horas por dia, de uma vez ou em blocos.</li><li>Áudio é o jeito mais rápido de responder.</li><li>Pode deixar uma pergunta em branco e voltar depois.</li><li>Tudo é salvo sozinho. Você pode parar e voltar quando quiser.</li></ul></div><div><h2>Um cuidado</h2><p>' + E(T.regra) + '</p></div><button class="sair">Sair deste aparelho</button></div></footer>';
   $('.sair').onclick = sair;
 }
@@ -250,7 +250,7 @@ function telaExercicio(id) {
   pintarMeios(); pintarEnvios(); pintarFeito();
 }
 function concluir(id) {
-  var vai = !feito(id); if (vai && !temResposta(id)) return avisar('Responda antes de concluir', 'nao');
+  var vai = !feito(id); if (vai && !temResposta(id) && !(exercicio(id) || {}).conferir) return avisar('Responda antes de concluir', 'nao');
   pendurar('feito:' + id, { valor: vai }); salvar(); pintarFeito(); if (vai) $('#feito').scrollIntoView({ block: 'center' });
 }
 
@@ -309,12 +309,12 @@ function telaModelo(x, s) {
 }
 function fecho() {
   var x = tela.x, L = resumoDe(x), a = tela.lendo; tela.lendo = x.id; var N = F[x.m.tipo].falta(x.m, tela.e); tela.lendo = a;
-  return '<div class="fecho"><h2>O que você definiu</h2>' + (L.length ? linhasHtml(L) : '<p>Está tudo nos seus áudios e arquivos.</p>') + (N.length ? '<h2>Se quiser completar</h2><ul>' + N.map(function (n) { return '<li>' + E(n) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  return '<div class="fecho">' + (x.conferir && !L.length ? '' : '<h2>' + (x.conferir ? 'O que você acrescentou' : 'O que você definiu') + '</h2>') + (L.length ? linhasHtml(L) : x.conferir ? '' : '<p>Está tudo nos seus áudios e arquivos.</p>') + (N.length ? '<h2>Se quiser completar</h2><ul>' + N.map(function (n) { return '<li>' + E(n) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
 }
 function pintarFeito() {
   if (!tela || !$('#feito')) return; var f = feito(tela.id), px = proximo(tela.id);
-  $('#feito').innerHTML = f ? '<div class="feito"><strong>Exercício concluído</strong><a href="#/' + (px ? px.id : '') + '">' + (px ? 'Próximo: ' + E(px.titulo) : 'Ver a trilha') + '</a></div>' + (tela.x ? fecho() : '') : '';
-  $('#concluir').textContent = f ? 'Reabrir' : 'Concluir'; $('#concluir').className = f ? 'btn linha' : 'btn';
+  $('#feito').innerHTML = f ? '<div class="feito"><strong>' + (tela.x && tela.x.conferir ? 'Respostas conferidas' : 'Exercício concluído') + '</strong><a href="#/' + (px ? px.id : '') + '">' + (px ? 'Próximo: ' + E(px.titulo) : 'Ver a trilha') + '</a></div>' + (tela.x ? fecho() : '') : '';
+  $('#concluir').textContent = f ? 'Reabrir' : tela.x && tela.x.conferir ? 'Está certo' : 'Concluir'; $('#concluir').className = f ? 'btn linha' : 'btn';
 }
 function pintarMeios() {
   var m = tela && $('#meios'); if (!m) return;
