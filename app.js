@@ -205,13 +205,10 @@ function todos() { return semExtra().reduce(function (l, s) { return l.concat(ex
 function exs(s) { return s.itens.filter(function (x) { return !x.duvida; }); }   // as dúvidas do dia não contam como exercício
 function duvidas() { return T.dias.reduce(function (l, s) { return l.concat(s.itens.filter(function (x) { return x.duvida; })); }, []); }
 function proximo(depois) { var L = todos(), i = depois ? L.findIndex(function (x) { return x.id === depois; }) + 1 : 0; return L.slice(i).concat(L.slice(0, i)).find(function (x) { return !feito(x.id); }); }
-/* Blocos de dúvidas (s.depois = número do dia logo acima): ficam fora da contagem e vêm primeiro enquanto não forem respondidos. */
-function duvida() { return T.dias.filter(function (s) { return s.depois; }).reduce(function (l, s) { return l.concat(s.itens); }, []).find(function (x) { return !feito(x.id); }); }
-function naTela() { return T.dias.map(function (s, i) { return { s: s, i: i, p: s.depois ? s.depois - 0.5 : i }; }).sort(function (a, b) { return a.p - b.p || a.i - b.i; }); }
 function duracao(L) { var m = L.reduce(function (t, x) { return t + x.min; }, 0); return Math.floor(m / 60) + 'h' + ('0' + m % 60).slice(-2); }
 function rotulo(s) { return s === 'sim' ? 'Concluído' : 'Em andamento'; }
 function telaInicio() {
-  var L = todos(), ok = L.filter(function (x) { return feito(x.id); }).length, px = duvida() || proximo();
+  var L = todos(), ok = L.filter(function (x) { return feito(x.id); }).length, px = proximo();
   document.title = TITULO;
   app.innerHTML = '<header class="topo"><div class="larg"><p class="ola">Olá, ' + E(T.nome) + '</p><h1>' + E(T.projeto) + '</h1><p class="intro">' + E(T.intro) + '</p>' +
     '<div class="trilho" aria-hidden="true">' + semExtra().map(function (s) { return '<span style="--n:' + exs(s).length + '">' + exs(s).map(function (x) { return '<i class="' + situacao(x.id) + '"></i>'; }).join('') + '</span>'; }).join('') + '</div>' +
@@ -219,9 +216,8 @@ function telaInicio() {
     duvidas().filter(function (x) { return !feito(x.id); }).map(function (x) { return '<section class="aviso-duv"><div><h2>' + E(x.titulo) + '</h2><p>' + E(x.resumo) + '</p></div><a class="btn" href="#/' + x.id + '">' + (temResposta(x.id) ? 'Continuar' : 'Ver dúvidas') + '</a></section>'; }).join('') +
     (px ? '<section class="prox"><div><p class="rot">' + (ok || temResposta(px.id) ? 'Continue por aqui' : 'Comece por aqui') + '</p><h2>' + E(px.titulo) + '</h2><p>Leva cerca de ' + px.min + ' minutos.</p></div><a class="btn" href="#/' + px.id + '">Abrir exercício</a></section>'
         : '<section class="prox"><div><h2>Você concluiu os ' + semExtra().length + ' dias</h2><p>' + E(T.fim) + '</p></div>' + (T.aviso ? '<a class="btn" target="_blank" rel="noopener" href="' + E(T.aviso.url) + '">' + E(T.aviso.texto) + '</a>' : '') + '</section>') +
-    naTela().map(function (o) {
-      var s = o.s, i = o.i;
-      return '<section class="semana' + (s.depois ? ' duvidas' : '') + '"><header><h2>' + (s.extra ? '' : 'Dia ' + (i + 1) + '. ') + E(s.titulo) + '</h2><span>' + duracao(exs(s)) + '</span></header><p>' + E(s.objetivo) + '</p><ul class="lista">' +
+    T.dias.map(function (s, i) {
+      return '<section class="semana"><header><h2>' + (s.extra ? '' : 'Dia ' + (i + 1) + '. ') + E(s.titulo) + '</h2><span>' + duracao(exs(s)) + '</span></header><p>' + E(s.objetivo) + '</p><ul class="lista">' +
         exs(s).map(function (x) { var st = situacao(x.id); return linha(x.id, (s.extra ? '' : x.n + '. ') + x.titulo, st, st ? rotulo(st) : x.min + ' min'); }).join('') +
         s.itens.filter(function (x) { return x.duvida; }).map(function (x) { var st = situacao(x.id); return linha(x.id, x.titulo, st, st ? rotulo(st) : 'Para responder').replace('<li>', '<li class="duv">'); }).join('') + '</ul>' + (s.espera ? '<p class="espera-duv">' + E(s.espera) + '</p>' : '') + '</section>';
     }).join('') + '</main><footer class="notas"><div class="larg"><div><h2>Como funciona</h2><ul><li>São ' + semExtra().length + ' dias. Reserve cerca de 2 horas por dia, de uma vez ou em blocos.</li><li>Áudio é o jeito mais rápido de responder.</li><li>Pode deixar uma pergunta em branco e voltar depois.</li><li>Tudo é salvo sozinho. Você pode parar e voltar quando quiser.</li></ul></div><div><h2>Um cuidado</h2><p>' + E(T.regra) + '</p></div><button class="sair">Sair deste aparelho</button></div></footer>';
