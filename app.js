@@ -214,7 +214,7 @@ function telaInicio() {
     '<div class="trilho" aria-hidden="true">' + semExtra().map(function (s) { return '<span style="--n:' + exs(s).length + '">' + exs(s).map(function (x) { return '<i class="' + situacao(x.id) + '"></i>'; }).join('') + '</span>'; }).join('') + '</div>' +
     '<p class="conta">' + ok + ' de ' + L.length + ' exercícios concluídos</p></div></header><main class="larg">' +
     duvidas().filter(function (x) { return !feito(x.id); }).map(function (x) { return '<section class="aviso-duv"><div><h2>' + E(x.titulo) + '</h2><p>' + E(x.resumo) + '</p></div><a class="btn" href="#/' + x.id + '">' + (x.conferir ? 'Conferir respostas' : temResposta(x.id) ? 'Continuar' : 'Ver dúvidas') + '</a></section>'; }).join('') +
-    (px ? '<section class="prox"><div><p class="rot">' + (ok || temResposta(px.id) ? 'Continue por aqui' : 'Comece por aqui') + '</p><h2>' + E(px.titulo) + '</h2><p>Leva cerca de ' + px.min + ' minutos.</p></div><a class="btn" href="#/' + px.id + '">Abrir exercício</a></section>'
+    (faltam().length ? '<section class="aviso-duv fim"><div><h2>' + E(T.pendencias.titulo) + '</h2><p>' + E(T.pendencias.resumo) + '</p></div><a class="btn" href="#/pendencias">' + (faltam().length < T.pendencias.itens.length ? 'Continuar' : 'Começar') + '</a></section>' : px ? '<section class="prox"><div><p class="rot">' + (ok || temResposta(px.id) ? 'Continue por aqui' : 'Comece por aqui') + '</p><h2>' + E(px.titulo) + '</h2><p>Leva cerca de ' + px.min + ' minutos.</p></div><a class="btn" href="#/' + px.id + '">Abrir exercício</a></section>'
         : '<section class="prox"><div><h2>Você concluiu os ' + semExtra().length + ' dias</h2><p>' + E(T.fim) + '</p></div>' + (T.aviso ? '<a class="btn" target="_blank" rel="noopener" href="' + E(T.aviso.url) + '">' + E(T.aviso.texto) + '</a>' : '') + '</section>') +
     T.dias.map(function (s, i) {
       return '<section class="semana"><header><h2>' + (s.extra ? '' : 'Dia ' + (i + 1) + '. ') + E(s.titulo) + '</h2><span>' + duracao(exs(s)) + '</span></header><p>' + E(s.objetivo) + '</p><ul class="lista">' +
@@ -224,13 +224,39 @@ function telaInicio() {
   $('.sair').onclick = sair;
 }
 function linha(id, t, st, lado) { return '<li><a href="#/' + id + '"><span class="marca ' + st + '">' + ic(CERTO) + '</span><span>' + E(t) + '</span><em class="' + (st === 'sim' ? 'sim' : '') + '">' + E(lado) + '</em></a></li>'; }
-function telaExercicio(id) {
+/* ---------- complementos depois do último dia: levam de volta ao campo original ---------- */
+function pendencias() { return T.pendencias && !proximo() ? T.pendencias.itens : []; }   // só aparecem com todos os exercícios concluídos
+function faltam() { return pendencias().filter(function (q) { return estadoPend(q) !== 'sim'; }); }
+/* Cada regra de q.ok precisa valer; "|" separa alternativas. k: texto ou envio, .k: só texto, @k: só áudio, #k: só envio, a!b: a preenchido e diferente de b, *: nada falta no exercício. */
+function estadoPend(q) {
+  var x = exercicio(q.id), e = dadosDe(q.id), txt = function (k) { return Array.isArray(e[k]) ? e[k].length > 0 : !!String(e[k] == null ? '' : e[k]).trim(); };
+  var n = q.ok.filter(function (r) { return r.split('|').some(function (k) {
+    var c = k.charAt(0), d = k.slice(1), ab = k.split('!');
+    if (k === '*') return !F[x.m.tipo].falta(x.m, e).length;
+    if (ab[1]) return txt(ab[0]) && String(e[ab[0]]).trim() !== String(e[ab[1]] || '').trim();
+    if (c === '.') return txt(d);
+    if (c === '@') return naVaga(q.id, d).some(function (a) { return a.tipo === 'audio'; });
+    if (c === '#') return naVaga(q.id, d).length > 0;
+    return txt(k) || naVaga(q.id, k).length > 0;
+  }); }).length;
+  return n === q.ok.length ? 'sim' : n ? 'meio' : '';
+}
+function guiaHtml(q) { return '<p><b>O que falta:</b> ' + E(q.falta) + '</p><p><b>O que esperamos:</b> ' + E(q.espera) + '</p>' + (q.exemplo ? '<p class="exp"><b>Exemplo:</b> ' + E(q.exemplo) + '<small>' + E(T.ficticia) + '</small></p>' : ''); }
+function telaPendencias() {
+  var P = T.pendencias, L = pendencias(), fal = faltam(); if (!L.length) { location.hash = '#/'; return; }
+  document.title = P.titulo + ' · ' + TITULO;
+  app.innerHTML = '<main class="larg ex mod"><a class="volta" href="#/">' + ic(SETA) + 'Todos os exercícios</a><h1 tabindex="-1">' + E(P.titulo) + '</h1><p class="perg">' + E(P.texto) + '</p><p class="conta">' + (L.length - fal.length) + ' de ' + L.length + ' completos</p>' +
+    (fal.length ? '' : '<div class="feito"><strong>Tudo completo</strong>' + (T.aviso ? '<a target="_blank" rel="noopener" href="' + E(T.aviso.url) + '">' + E(T.aviso.texto) + '</a>' : '<a href="#/">Ver a trilha</a>') + '</div>') +
+    L.map(function (q) { var st = estadoPend(q); return '<details class="pend"' + (q === fal[0] ? ' open' : '') + '><summary><span class="marca ' + st + '">' + ic(CERTO) + '</span><span>' + E(q.titulo) + '<small>' + (st ? (st === 'sim' ? 'Completo' : 'Em andamento') : 'cerca de ' + q.min + ' min') + '</small></span></summary><div>' + guiaHtml(q) + '<a class="btn' + (st === 'sim' ? ' linha' : '') + '" href="#/p/' + q.id + '">' + (st === 'sim' ? 'Rever a resposta' : 'Ir para a pergunta') + '</a></div></details>'; }).join('') + '</main>';
+  scrollTo(0, 0);
+}
+function telaExercicio(id, q) {
   var x, s;
   T.dias.forEach(function (w, i) { w.itens.forEach(function (y) { if (y.id === id) { x = y; s = i; } }); });
   if (!x) { location.hash = '#/'; return; }
   tela = { id: id };
   document.title = x.titulo + ' · ' + TITULO;
-  if (x.m && F[x.m.tipo]) return telaModelo(x, s);
+  if (x.m && F[x.m.tipo]) return telaModelo(x, s, q);
   app.innerHTML = '<main class="larg ex"><a class="volta" href="#/">' + ic(SETA) + 'Todos os exercícios</a><p class="onde">Dia ' + (s + 1) + ' · Exercício ' + x.n + ' de ' + T.total + ' · ' + x.min + ' min</p><h1 tabindex="-1">' + E(x.titulo) + '</h1><p class="perg">' + E(x.pergunta) + '</p>' +
     (x.pontos && x.pontos.length ? '<section class="ficha"><h2>Passe por estes pontos</h2><ul>' + x.pontos.map(function (f) { return '<li>' + E(f) + '</li>'; }).join('') + '</ul></section>' : '') +
     (x.vira ? '<p class="vira">Sua resposta vira: ' + E(x.vira.toLowerCase()) + '.</p>' : '') +
@@ -267,29 +293,30 @@ function exercicio(id) { var r = null; T.dias.forEach(function (d) { d.itens.for
 function resumoDe(y) { var a = tela.lendo; tela.lendo = y.id; try { return F[y.m.tipo].resumo(y.m, dadosDe(y.id)); } finally { tela.lendo = a; } }
 function linhasHtml(L) { return '<ul>' + L.map(function (l) { return '<li>' + (l[0] ? '<b>' + E(l[0]) + '</b>' + (l[1] ? ': ' : '') : '') + E(l[1]) + '</li>'; }).join('') + '</ul>'; }
 function redesenhar(foco) { if (tela && tela.r) tela.r(foco); }
-function telaModelo(x, s) {
-  var c = x.m, m = F[c.tipo], extra = T.dias[s].extra, e = dadosDe(x.id), v = { i: 0 };
+function telaModelo(x, s, q) {
+  var c = x.m, m = F[c.tipo], extra = T.dias[s].extra, e = dadosDe(x.id), v = Object.assign({ i: 0 }, q && q.v);
   if (c.de && !Object.keys(e).length) { var d = dadosDe(c.de); Object.keys(d).forEach(function (k) { if (/^f0-/.test(k)) e[k] = d[k]; }); }
-  tela = { id: x.id, x: x, e: e };
+  tela = { id: x.id, x: x, e: e, q: q };
   var antes = (x.lembra || []).map(exercicio).filter(function (y) { return y && y.m; }).map(function (y) { var L = resumoDe(y).filter(function (l) { return l[1]; }); return L.length ? '<h3>' + E(y.titulo) + '</h3>' + linhasHtml(L) : ''; }).join('');
-  app.innerHTML = '<main class="larg ex mod"><a class="volta" href="#/">' + ic(SETA) + 'Todos os exercícios</a><p class="onde">' + (x.duvida ? 'Depois do Dia ' + (s + 1) : extra ? E(T.dias[s].titulo) : 'Dia ' + (s + 1) + ' · Exercício ' + x.n + ' de ' + T.total) + ' · cerca de ' + x.min + ' min</p><h1 tabindex="-1">' + E(x.titulo) + '</h1><p class="perg">' + E(x.pergunta) + '</p>' +
-    (x.ctx ? '<section class="ficha"><h2>' + E(x.ctx.t) + '</h2><ul>' + x.ctx.l.map(function (l) { return '<li>' + E(l) + '</li>'; }).join('') + '</ul></section>' : '') +
-    (antes ? '<details class="exemplo antes"><summary>Rever o que você já respondeu</summary><div>' + antes + '</div></details>' : '') +
-    (x.ex ? '<details class="exemplo"><summary>Ver um exemplo</summary><div><p>' + E(x.ex) + '</p><small>' + E(T.ficticia) + '</small></div></details>' : '') +
+  app.innerHTML = '<main class="larg ex mod"><a class="volta" href="#/' + (q ? 'pendencias' : '') + '">' + ic(SETA) + (q ? 'Voltar para a lista' : 'Todos os exercícios') + '</a><p class="onde">' + (x.duvida ? 'Depois do Dia ' + (s + 1) : extra ? E(T.dias[s].titulo) : 'Dia ' + (s + 1) + ' · Exercício ' + x.n + ' de ' + T.total) + ' · cerca de ' + (q || x).min + ' min</p><h1 tabindex="-1">' + E((q || x).titulo) + '</h1>' + (q ? '<section class="guia">' + guiaHtml(q) + '<div class="gmic"></div><button class="btn linha" id="irpara">' + (q.mic ? 'Prefiro escrever' : 'Ir para o campo') + '</button></section><h2 class="sep">' + E(x.titulo) + '</h2>' : '<p class="perg">' + E(x.pergunta) + '</p>') +
+    (x.ctx && !q ? '<section class="ficha"><h2>' + E(x.ctx.t) + '</h2><ul>' + x.ctx.l.map(function (l) { return '<li>' + E(l) + '</li>'; }).join('') + '</ul></section>' : '') +
+    (antes && !q ? '<details class="exemplo antes"><summary>Rever o que você já respondeu</summary><div>' + antes + '</div></details>' : '') +
+    (x.ex && !q ? '<details class="exemplo"><summary>Ver um exemplo</summary><div><p>' + E(x.ex) + '</p><small>' + E(T.ficticia) + '</small></div></details>' : '') +
     '<section class="ferr"></section><section class="ideias"></section><section class="resp" hidden><h2>Seus áudios e arquivos</h2><ul class="env"></ul></section><div id="feito"></div></main><div id="meios" class="flut"></div><input type="file" id="arqs" multiple hidden>' +
     '<div class="pe"><div class="larg"><p role="status"></p><button class="btn linha" id="salvar">Salvar</button><button class="btn" id="concluir">Concluir</button></div></div>';
   scrollTo(0, 0);
-  var caixa = $('.ferr'), ide = $('.ideias'), alvo = null;
+  var caixa = $('.ferr'), ide = $('.ideias'), gmic = $('.gmic'), alvo = null;
   function legivel() { var L = m.resumo(c, e); if (String(e.ideias || '').trim()) L = L.concat([['Ideias novas', e.ideias]]); return L.map(function (l) { return l[0] + (l[0] && l[1] ? ': ' : '') + l[1]; }).join('\n'); }
   function mudou() {
     var j = JSON.stringify(e); if (j.length > 19000) return avisar('Texto longo demais. Conte o resto em áudio.', 'nao');
     escrever(x.id, legivel().slice(0, 19900 - MARCA.length - j.length) + MARCA + j);
   }
   tela.mudou = mudou;
-  function cada(q, f) { [caixa, ide].forEach(function (b) { Array.prototype.forEach.call(b.querySelectorAll(q), f); }); }
+  function cada(q, f) { [caixa, ide, gmic].forEach(function (b) { if (b) Array.prototype.forEach.call(b.querySelectorAll(q), f); }); }
   function r(foco) {
     caixa.innerHTML = m.ver(c, e, v);
     ide.innerHTML = '<label class="cp" for="c-ideias">Tem uma ideia nova ou quer mudar algo aqui?</label><textarea rows="1" class="auto" id="c-ideias" data-c="ideias" maxlength="1500" placeholder="Espaço livre, se quiser">' + E(e.ideias) + '</textarea><div class="lado">' + botaoMic('ideias', 'Ideias novas') + '</div><div class="anexos"><h2>Fotos e arquivos</h2><p class="dica">Escreveu à mão? Mande a foto. Também pode enviar imagem, vídeo, áudio ou documento, quantos quiser.</p>' + botaoArq('anexo', 'Anexo', 'Enviar foto ou arquivo') + '</div>';
+    if (q && q.mic) gmic.innerHTML = botaoMic(q.mic[0], q.mic[1], 'Gravar a resposta');
     if (m.liga) m.liga(caixa, c, e, v, r, mudou);
     if (m.pinta) m.pinta(caixa, c, e, v);
     cada('[data-c]', function (b) { b.addEventListener('input', function () { e[b.dataset.c] = b.value; mudou(); if (m.pinta) m.pinta(caixa, c, e, v); }); b.addEventListener('blur', function () { if (pend['texto:' + x.id]) salvar(); }); });
@@ -298,13 +325,15 @@ function telaModelo(x, s) {
     cada('[data-mic]', function (b) { b.onclick = function () { if (grav && grav.k === b.dataset.mic) parar(false); else gravar(x.id, b.dataset.mic, b.dataset.rot); }; });
     cada('[data-arq]', function (b) { b.onclick = function () { alvo = [b.dataset.arq, b.dataset.rot]; $('#arqs').click(); }; });
     cada('textarea.auto', function (t) { var f = function () { t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; }; f(); t.addEventListener('input', f); });
+    if (q) Array.prototype.forEach.call(caixa.querySelectorAll(q.alvo), function (b) { (b.closest('fieldset') || b).classList.add('alvo'); });
     if (foco) { var y = caixa.querySelector(foco); if (y) y.focus({ preventScroll: true }); }
   }
   tela.r = r;
+  if (q) $('#irpara').onclick = function () { var b = caixa.querySelector(q.alvo) || caixa; (b.closest('fieldset') || b).scrollIntoView({ block: 'center' }); if (b.focus) b.focus({ preventScroll: true }); };
   $('#arqs').onchange = function () { var i = this; Array.from(i.files).forEach(function (f) { enfileirar(x.id, f, nomeVaga(alvo[0], alvo[1]) + ' - ' + f.name, 'arquivo'); }); i.value = ''; r(); };
   $('.env').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tirar(b.dataset.uid); };
   $('#salvar').onclick = async function () { semRede = false; processarJa(); if (!Object.keys(pend).length && !fila.length) avisar(temResposta(x.id) ? 'Tudo salvo' : 'Ainda não há resposta para salvar', temResposta(x.id) ? 'sim' : ''); else await salvar(); };
-  $('#concluir').onclick = function () { if (grav) return avisar('Termine a gravação antes de concluir', 'nao'); if (!feito(x.id) && legivel()) mudou(); concluir(x.id); };
+  $('#concluir').onclick = function () { if (grav) return avisar('Termine a gravação antes de concluir', 'nao'); if (q) { location.hash = '#/pendencias'; return; } if (!feito(x.id) && legivel()) mudou(); concluir(x.id); };
   r(); pintarMeios(); pintarEnvios(); pintarFeito();
 }
 function fecho() {
@@ -312,7 +341,7 @@ function fecho() {
   return '<div class="fecho">' + (x.conferir && !L.length ? '' : '<h2>' + (x.conferir ? 'O que você acrescentou' : 'O que você definiu') + '</h2>') + (L.length ? linhasHtml(L) : x.conferir ? '' : '<p>Está tudo nos seus áudios e arquivos.</p>') + (N.length ? '<h2>Se quiser completar</h2><ul>' + N.map(function (n) { return '<li>' + E(n) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
 }
 function pintarFeito() {
-  if (!tela || !$('#feito')) return; var f = feito(tela.id), px = proximo(tela.id);
+  if (!tela || !$('#feito')) return; if (tela.q) { $('#concluir').textContent = 'Pronto'; return; } var f = feito(tela.id), px = proximo(tela.id);
   $('#feito').innerHTML = f ? '<div class="feito"><strong>' + (tela.x && tela.x.conferir ? 'Respostas conferidas' : 'Exercício concluído') + '</strong><a href="#/' + (px ? px.id : '') + '">' + (px ? 'Próximo: ' + E(px.titulo) : 'Ver a trilha') + '</a></div>' + (tela.x ? fecho() : '') : '';
   $('#concluir').textContent = f ? 'Reabrir' : tela.x && tela.x.conferir ? 'Está certo' : 'Concluir'; $('#concluir').className = f ? 'btn linha' : 'btn';
 }
@@ -371,7 +400,8 @@ function rota() {
   if (grav) parar(false);
   if (Object.keys(pend).length) salvar();
   tela = null; var id = location.hash.replace(/^#\/?/, '');
-  if (id) telaExercicio(id); else { telaInicio(); scrollTo(0, 0); }
+  var p = /^p\/(.+)$/.exec(id), q = p && pendencias().find(function (y) { return y.id === p[1]; });
+  if (id === 'pendencias') telaPendencias(); else if (id) telaExercicio(p ? p[1] : id, q); else { telaInicio(); scrollTo(0, 0); }
   var h = $('h1[tabindex]'); if (h) h.focus({ preventScroll: true });
 }
 function limpa(c) { return String(c).toUpperCase().replace(/[^A-Z0-9]/g, ''); }

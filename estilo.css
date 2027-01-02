@@ -232,6 +232,15 @@ details.exemplo h3{font-size:1.02rem;margin:8px 0 4px}details.exemplo ul{padding
 .nota span{display:inline-block;background:#fdf6e6;color:#6b5a2c;font-weight:700;font-size:.95rem;border-radius:4px;padding:3px 10px;margin-bottom:8px}
 .nota p{max-width:36em}
 .nota .ja{border-left:4px solid var(--cor);padding:2px 0 2px 16px;margin-top:14px}.nota .ja p{margin:6px 0 0}
+/* complementos depois do último dia */
+.pend{border-top:1px solid var(--linha)}.ex .conta{margin-bottom:14px}
+.pend summary{display:grid;grid-template-columns:30px 1fr;gap:14px;align-items:center;padding:16px 0;cursor:pointer;font-weight:700;list-style:none}
+.pend summary::-webkit-details-marker{display:none}
+.pend summary small{display:block;font-weight:500;font-size:.95rem;color:var(--suave)}
+.pend>div{padding:0 0 24px 44px}.pend>div p,.guia p{margin-bottom:12px}.pend .btn{margin-top:4px}
+.guia{background:#fdf6e6;border-radius:6px;padding:20px 22px;margin-top:8px}.guia .btn{margin-top:12px}
+.exp{border-left:4px solid #e0a526;padding-left:14px}.exp small{display:block;color:#6b5a2c;font-size:.92rem;margin-top:4px}
+.alvo:not(.conv):not(.vez){outline:3px solid #e0a526;outline-offset:1px;border-radius:6px}
 @media(max-width:600px){
  .aviso-duv{grid-template-columns:1fr}.aviso-duv .btn{margin-top:10px}
  body{font-size:16.5px}
